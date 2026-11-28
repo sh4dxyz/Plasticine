@@ -31,7 +31,7 @@ L'ordre d'exécution est celui de `ordre.txt`.
 | `js/10-routing-batterie.js` | effets par élément de batterie, sidechain, glisser-déposer d'effets |
 | `js/11-lab-gammes.js` | Lab : roues de gammes |
 | `js/12-lab-visuels.js` | Lab › Visuels (Néon 3D, Tetris, Vortex, Cercle, Orbe, Gammes 3D…) |
-| `js/13-lab-cerveau-retire.js` | Cerveau 3D et Particules : retirés du menu, plus jamais exécutés (supprimables) |
+| `js/13-lab-aiguillage.js` | dessin des visuels du Lab (`drawLabVis`), barre des styles et passage Lab / Visuels (`lvUI`, `lvMode`) |
 | `js/14-lab-sampleur-video.js` | sampleur YouTube, enregistrement vidéo des visuels, dessin du Lab (drawLab) |
 | `js/15-diagnostic-planificateur.js` | mesureur de performances (PERF), envoi du diagnostic (DSEND), relance et garde-fou audio, planificateur (sched) |
 | `js/16-instruments-visuels-evenements.js` | instruments visuels, sustain, sons d'animaux, événements |
