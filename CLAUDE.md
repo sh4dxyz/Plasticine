@@ -13,7 +13,7 @@
   Ces erreurs apparaissent dans Menu › Debug.
   Exception : le code d'AudioWorklet passé en chaîne (`WLSRC`, `RVSRC`, dans `js/20-synthese-soustractive.js`) n'a pas accès à `_ce`.
 - `serveur/worker.js` est la copie de référence du Worker Cloudflare `crayon-api` (API galerie, comptes, bêta). L'utilisateur le colle lui-même dans le tableau de bord Cloudflare.
-  Aucun secret dans ce fichier : `ADMIN_TOKEN`, `SALT` et `ORIGINS` sont réglés dans Cloudflare.
+  Aucun secret dans ce fichier : `ADMIN_TOKEN` (et, facultatifs, `SALT` et `ORIGINS`) sont réglés dans Cloudflare. Sans `SALT`, le sel est tiré au hasard une fois et gardé dans la table D1 `conf`.
 - `.tools/integrate.py` écrit la table `ROMB` dans `src/js/25-editeur.js`, puis relance `build.py`.
 - L'utilisateur ne code pas : réponses en français, simples et honnêtes. Travailler sur une branche et faire des sauvegardes.
   `main` est le site en ligne.

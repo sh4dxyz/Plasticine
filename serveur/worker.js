@@ -1,6 +1,6 @@
 /* Crayon studio : API (Cloudflare Worker « crayon-api » + base D1).
    Copie de référence du code collé dans le tableau de bord Cloudflare (Workers › crayon-api › Modifier le code).
-   AUCUN secret ici : ADMIN_TOKEN, SALT et ORIGINS se règlent dans Workers › crayon-api › Paramètres › Variables et secrets.
+   AUCUN secret ici : ADMIN_TOKEN (et, facultatifs, SALT et ORIGINS) se règlent dans Workers › crayon-api › Paramètres › Variables et secrets.
 
    Révision 2026-11-28 (audit de sécurité) :
    - suppression d'un projet (DELETE) : essais limités (on ne peut plus deviner le mot de passe admin par essais illimités) ;
@@ -9,13 +9,27 @@
    - mot de passe admin comparé en temps constant ;
    - origines autorisées (CORS) réglables par la variable ORIGINS ; sans elle, rien ne change ('*') ;
    - en-tête nosniff sur les réponses ;
+   - sel des empreintes d'IP : secret SALT s'il existe, sinon un sel aléatoire créé une fois et gardé dans la base (table conf) ;
    - chacun peut retirer SES projets de la galerie : avec la clé de suppression gardée par l'appareil qui a publié,
      ou avec son compte (projet publié en étant connecté). Le serveur ne garde qu'une empreinte de la clé (dkh)
      et l'empreinte du compte (ow = mêmes 8 octets de SHA-256('o|'+pseudo) que calcule l'appli).
      Colonnes ajoutées automatiquement à la table projects au premier besoin (ALTER TABLE, sans effet si déjà là). */
 const MAX = 100000;
 const SESSION_DAYS = 90;
-let migrated = false;
+let migrated = false, salt0 = null;
+/* sel secret des empreintes d'IP : variable SALT si elle existe, sinon tiré au hasard une seule fois et gardé dans la base */
+async function saltOf(env) {
+  if (env.SALT) return env.SALT;
+  if (salt0) return salt0;
+  try {
+    await env.DB.prepare('CREATE TABLE IF NOT EXISTS conf(k TEXT PRIMARY KEY, v TEXT)').run();
+    const r0 = [...crypto.getRandomValues(new Uint8Array(24))].map(x => x.toString(16).padStart(2, '0')).join('');
+    await env.DB.prepare('INSERT OR IGNORE INTO conf(k,v) VALUES(?,?)').bind('salt', r0).run();
+    const r = await env.DB.prepare('SELECT v FROM conf WHERE k=?').bind('salt').first();
+    salt0 = r && r.v ? r.v : r0;
+  } catch (e) { return 'crayon'; }
+  return salt0;
+}
 async function migrate(env) {
   if (migrated) return;
   for (const c of ['dkh', 'ow']) { try { await env.DB.prepare('ALTER TABLE projects ADD COLUMN ' + c + " TEXT DEFAULT ''").run(); } catch (e) {} }
@@ -44,7 +58,7 @@ export default {
     const out = (o, s = 200) => new Response(JSON.stringify(o), {status: s, headers: {'Content-Type': 'application/json', ...cors}});
     if (req.method === 'OPTIONS') return new Response(null, {headers: cors});
     const url = new URL(req.url), p = url.pathname.replace(/\/+$/, '');
-    const ip = await hash((req.headers.get('CF-Connecting-IP') || '0') + (env.SALT || 'crayon'));
+    const ip = await hash((req.headers.get('CF-Connecting-IP') || '0') + (await saltOf(env)));
     const sessionLc = async tok => {
       if (!tok) return null;
       const th = await hash('s|' + String(tok)), se = await env.DB.prepare('SELECT lc,last_at FROM sessions WHERE tok=?').bind(th).first();
