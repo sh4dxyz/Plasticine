@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Crayon studio</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icons/favicon-64.png"><link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="theme-color" content="#fffef8"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Crayon"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><script>/* Erreurs attrapées : les blocs catch qui ignoraient une erreur la notent ici (comptée par message, premier emplacement gardé)
+   au lieu de l'avaler en silence. Visibles dans Menu › Debug (section « erreurs attrapées »). Ne change rien au comportement de l'appli. */
+var CEM=new Map();function _ce(e){try{var m=e&&e.message!==undefined?(e.name?e.name+': ':'')+e.message:String(e);m=String(m).slice(0,160);var r=CEM.get(m);if(r){r.n++;return}if(CEM.size>=300)return;
+var s=String(e&&e.stack||'').split('\n').filter(function(l){return /:\d+:\d+/.test(l)}).slice(0,3).map(function(l){return l.trim().replace(/https?:\/\/[^ )]*\//g,'')}).join(' | ').slice(0,240);
+CEM.set(m,{n:1,s:s,t:new Date().toISOString().slice(11,19)});if(CEM.size<=12)try{PERF.err('ce',m+(s?' · '+s:''))}catch(_){}}catch(_){}}
+function ceText(){var a=[];CEM.forEach(function(v,k){a.push(v.n+'× '+k+(v.s?' · '+v.s:''))});return a.length?a.join('\n'):'aucune'}</script>
+<script>try{if(navigator.standalone||matchMedia('(display-mode: standalone)').matches)document.documentElement.classList.add('pwa')}catch(e){_ce(e)}</script><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600&display=swap">
+<script>try{var __v=JSON.parse(localStorage.getItem('crayon.themevars')||'null');if(__v){for(var k in __v.v)document.documentElement.style.setProperty('--'+k,__v.v[k]);if(__v.n)document.documentElement.classList.add('night')}}catch(e){_ce(e)}</script><style>
