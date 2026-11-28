@@ -161,7 +161,7 @@ function lvBoat(g,g1,th,th1,tt){const N=v=>{const l=Math.hypot(v[0],v[1],v[2])||
 function lvEnv(x){if(x<=0||x>=1)return 0;const a=Math.min(1,x/.35),b=Math.min(1,(1-x)/.35);return a*a*(3-2*a)*b*b*(3-2*b)}
 function lvVortexGL(){if(LVG!==null)return LVG;try{const c=document.createElement('canvas'),gl=c.getContext('webgl',{alpha:false,antialias:false,preserveDrawingBuffer:true})||c.getContext('experimental-webgl');if(!gl||!gl.createShader){LVG=false;return false}
  const vs='attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}',
- fs=`precision highp float;uniform vec2 R;uniform float T,K,B,H,Z,M,A,F,LV,FR;uniform vec4 FL;uniform vec3 CB,CF,CU;uniform sampler2D N;
+ fs=`precision highp float;uniform vec2 R;uniform float T,K,B,H,Z,M,A,F,LV,FR;uniform vec4 FL;uniform vec3 CB,CF,CU;uniform sampler2D N;uniform float PA,PB,PM;
 float LD=1.;
 float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 /* bruit de valeur 3D en une lecture : R = couche z, G = couche z+1 (décalée de 37,17) */
@@ -172,12 +172,20 @@ float fbm2(vec3 p){return .5*n3(p)+.25*n3(p*2.03+vec3(.31,.73,-F*.21))+.11;}
 vec2 pth(float z){return vec2(sin(z*.11)*.8+sin(z*.047)*.55,cos(z*.093)*.65+sin(z*.031)*.45)*(1.-M);}
 /* rayon de la paroi : tube régulier (vortex) ou entonnoir qui se resserre vers l'œil (tourbillon) */
 float rad(float d){return mix(1.4+.12*sin(d*.45+T*.3),.32+3.2*exp(-max(d,0.)*.3),M);}
+/* motifs de la fumée (la caméra et le tunnel ne changent pas, seule la matière se transforme) : 0 fumée, 1 typhon (bras en spirale), 2 kaléidoscope (6 secteurs en miroir),
+   3 fractale (plis répétés), 4 anneaux qui défilent ; P = point déjà tourné par la spirale, q = position dans le tube, r = distance à l'axe */
+float pat(float k,vec3 P,vec2 q,float r,float a,bool hq){float th=atan(q.y,q.x);
+ if(k<.5){float f=hq?fbm5(P):fbm2(P);return f+sin(2.*th+2.*a)*.06;}
+ if(k<1.5){float sp=sin(3.*th+5.5*log(r+.3)-A*2.+P.z*.3);float f=hq?fbm5(P*vec3(1.,1.,.5)):fbm2(P);return f*.75+.22*smoothstep(-.3,.9,sp)+.05;}
+ if(k<2.5){float sg=1.0472,pr=length(P.xy),aa=mod(atan(P.y,P.x),sg);aa=abs(aa-sg*.5);vec3 Q=vec3(cos(aa)*pr,sin(aa)*pr,P.z)*1.3;float f=hq?fbm5(Q):fbm2(Q);return f+.02;}
+ if(k<3.5){vec3 Q=vec3(P.xy*1.2,P.z*.5);float c=cos(.7+A*.2),s=sin(.7+A*.2);for(int j=0;j<4;j++){Q.xy=abs(Q.xy)-vec2(.55,.35);Q.xy=vec2(c*Q.x-s*Q.y,s*Q.x+c*Q.y)*1.25;}float f=hq?fbm5(Q*.8):fbm2(Q*.8);return f*.8+exp(-length(Q.xy)*.9)*.35;}
+ float f=hq?fbm5(P):fbm2(P);return f*.8+.2*smoothstep(.2,1.,sin(P.z*2.6+r*3.-F*2.))+.02;}
 float den(vec3 p,bool hq){vec2 q=p.xy-pth(p.z);float r=length(q),d=p.z-Z,R0=rad(d);
  float sh=smoothstep(R0-.55,R0+.8,r)*mix(1.,smoothstep(-1.4,.3,d),M);if(sh<=0.)return 0.;
  /* spirale : rotation lente + bras logarithmiques + hélice le long du tube, la fumée est aspirée vers le fond */
  float a=A+mix(.4,1.7,M)*log(r+.3)+mix(.26,.05,M)*p.z,c=cos(a),s=sin(a);
- vec3 P=vec3(c*q.x-s*q.y,s*q.x+c*q.y,p.z*.6-F)*mix(1.05,1.55,M);float f=hq?fbm5(P):fbm2(P),arm=sin(2.*atan(q.y,q.x)+2.*a);
- return clamp((sh*1.45+f+arm*mix(.06,.2,M)-1.2)*2.8,0.,1.);}
+ vec3 P=vec3(c*q.x-s*q.y,s*q.x+c*q.y,p.z*.6-F)*mix(1.05,1.55,M);float f=pat(PA,P,q,r,a,hq);if(PM>.003)f=mix(f,pat(PB,P,q,r,a,hq),PM);
+ return clamp((sh*1.45+f-1.2)*2.8,0.,1.);}
 /* ombre dans la fumée : densité cumulée vers la lumière (3 ou 2 prises) */
 float sh3(vec3 p,vec3 L){return exp(-1.6*(den(p+L*.22,false)+.9*den(p+L*.55,false)+.8*den(p+L*1.1,false)));}
 float sh2(vec3 p,vec3 L){return exp(-1.8*(den(p+L*.3,false)+.9*den(p+L*.8,false)));}
@@ -218,13 +226,14 @@ void main(){vec2 fc=gl_FragCoord.xy,uv=(fc-.5*R)/R.y;
  for(let y=0;y<NS;y++)for(let x=0;x<NS;x++){const i=(y*NS+x)*4;nd[i]=rn[y*NS+x];nd[i+1]=rn[((y+17)&255)*NS+((x+37)&255)];nd[i+3]=255}
  const ntx=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,ntx);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,NS,NS,0,gl.RGBA,gl.UNSIGNED_BYTE,nd);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);
  /* accumulation temporelle : chaque image se mélange à la précédente (le tampon est conservé), le bruit du jitter se moyenne */gl.enable(gl.BLEND);gl.blendFunc(gl.CONSTANT_ALPHA,gl.ONE_MINUS_CONSTANT_ALPHA);
- const U=n=>gl.getUniformLocation(pr,n);gl.uniform1i(U('N'),0);LVG={c,gl,uR:U('R'),uT:U('T'),uK:U('K'),uB:U('B'),uH:U('H'),uZ:U('Z'),uM:U('M'),uA:U('A'),uFp:U('F'),uL:U('LV'),uF:U('FL'),uFR:U('FR'),uCB:U('CB'),uCF:U('CF'),uCU:U('CU')}}catch(e){try{console.warn('Vortex : WebGL indisponible',e)}catch(x){_ce(x)}LVG=false}return LVG}
+ const U=n=>gl.getUniformLocation(pr,n);gl.uniform1i(U('N'),0);LVG={c,gl,uR:U('R'),uT:U('T'),uK:U('K'),uB:U('B'),uH:U('H'),uZ:U('Z'),uM:U('M'),uA:U('A'),uFp:U('F'),uL:U('LV'),uF:U('FL'),uFR:U('FR'),uCB:U('CB'),uCF:U('CF'),uCU:U('CU'),uPA:U('PA'),uPB:U('PB'),uPM:U('PM')}}catch(e){try{console.warn('Vortex : WebGL indisponible',e)}catch(x){_ce(x)}LVG=false}return LVG}
 function lvVortex(g,w,h,now,kp,dt){const E=lvVortexGL(),X=LVX;dt=Math.min(.05,dt||.016);
  if(!E){g.fillStyle='#0b0b2a';g.fillRect(0,0,w,h);g.fillStyle='#cfd8ff';g.font='600 14px Inter,sans-serif';g.textAlign='center';g.fillText(tx('Ce visuel a besoin de WebGL'),w/2,h/2);return}
  /* son lissé lentement : aucune secousse au rythme */let bs=0,lv=0;try{const sp=vSpec(24);bs=Math.max(sp[1],sp[2],sp[3]);for(let i=0;i<24;i++)lv+=sp[i];lv/=24}catch(e){_ce(e)}X.b+=(bs-X.b)*(bs>X.b?.06:.025);X.l=(X.l||0)+(lv-(X.l||0))*.04;
  if(playing&&LKICK>X.lk&&LKICK<=now){X.lk=LKICK;X.k=1}X.k=Math.max(X.k*Math.exp(-dt*6),kp?Math.min(1,kp*.6):0);
  /* teinte : chaque note pousse une cible, la couleur la rejoint lentement (aucun changement brusque) */for(const n of LVN){if(n.t<=X.ln||n.t>now)continue;X.ht=(X.ht||0)+.005}X.ln=Math.max(X.ln,now);X.ht=Math.min(X.ht||0,X.h+.08);X.h+=((X.ht||0)-X.h)*(1-Math.exp(-dt*.3));
  /* forme : toujours le vortex (le passage en typhon / tourbillon a été retiré le 2026-11-28 : cadrages décentrés, rendu pas assez pro) */X.mg=0;
+ /* motifs de la fumée qui se transforment : 12 à 18 s sur un motif, puis fondu de 5 s vers le suivant (fumée, typhon, anneaux, kaléidoscope, fractale, puis on recommence) */if(X.pa==null){X.pa=0;X.pb=1;X.pm=0;X.pi=0;X.ph=14+Math.random()*6}if(X.pm>0||(X.ph-=dt)<=0){X.pm=Math.min(1,X.pm+dt/5);if(X.pm>=1){X.pa=X.pb;X.pi=(X.pi+1)%5;X.pb=[0,1,4,2,3][(X.pi+1)%5];X.pm=0;X.ph=12+Math.random()*6}}
  X.mp=Math.max(0,Math.min(1,X.mp+(X.mg?1:-1)*dt/3.5));X.m=X.mp*X.mp*(3-2*X.mp);
  /* lent : avance douce dans le tube (presque à l'arrêt en tourbillon) ; le bateau suit le courant et descend en spirale */
  X.z+=dt*(1.3+X.b*1.6+X.l*2)*(1-X.m*.94);X.a+=dt*(.13+.22*X.m+X.b*.15);X.fp+=dt*(.1+.3*X.m+X.l*.3);
@@ -239,7 +248,7 @@ function lvVortex(g,w,h,now,kp,dt){const E=lvVortexGL(),X=LVX;dt=Math.min(.05,dt
  X.ft=(X.ft||0)-dt;const kick=X.k>.95&&!X.kd;X.kd=X.k>.95;if((kick&&Math.random()<.25)||X.ft<=0){const d=m>.5?.5+Math.random()*6:5+Math.random()*14,z=Zs+d,a=Math.random()*6.283,R0=m>.5?.32+3.2*Math.exp(-d*.3):1.4,r=R0+.2+Math.random()*.4,c=PZ(z);X.fl=[c[0]+Math.cos(a)*r,c[1]+Math.sin(a)*r,z,.45+Math.random()*.4];X.ft=3+Math.random()*4}
  if(X.fl)X.fl[3]*=Math.exp(-dt*2.2);
  if(rend){X.rt=pn;const s=Math.min(2,dpr)*X.q*.42,cw=Math.max(2,Math.round(w*s)),chh=Math.max(2,Math.round(h*s));if(E.c.width!==cw||E.c.height!==chh){E.c.width=cw;E.c.height=chh;X.cl=1}
-  X.fr=(X.fr+1)%1000;gl.viewport(0,0,cw,chh);gl.uniform2f(E.uR,cw,chh);gl.uniform1f(E.uT,(pn/1000)%1000);gl.uniform1f(E.uK,X.k);gl.uniform1f(E.uB,X.b);gl.uniform1f(E.uH,X.h%1);gl.uniform1f(E.uZ,Zs);gl.uniform1f(E.uM,X.m);gl.uniform1f(E.uA,X.a%6283.2);gl.uniform1f(E.uFp,X.fp%1000);gl.uniform1f(E.uL,X.l);gl.uniform1f(E.uFR,X.fr);
+  X.fr=(X.fr+1)%1000;gl.viewport(0,0,cw,chh);gl.uniform2f(E.uR,cw,chh);gl.uniform1f(E.uT,(pn/1000)%1000);gl.uniform1f(E.uK,X.k);gl.uniform1f(E.uB,X.b);gl.uniform1f(E.uH,X.h%1);gl.uniform1f(E.uZ,Zs);gl.uniform1f(E.uM,X.m);gl.uniform1f(E.uA,X.a%6283.2);gl.uniform1f(E.uFp,X.fp%1000);gl.uniform1f(E.uL,X.l);gl.uniform1f(E.uFR,X.fr);gl.uniform1f(E.uPA,X.pa);gl.uniform1f(E.uPB,X.pb);gl.uniform1f(E.uPM,X.pm*X.pm*(3-2*X.pm));
   gl.uniform3f(E.uCB,bo.P[0],bo.P[1],bo.P[2]);gl.uniform3f(E.uCF,bo.T[0],bo.T[1],bo.T[2]);gl.uniform3f(E.uCU,bo.U[0],bo.U[1],bo.U[2]);
   if(X.fl)gl.uniform4f(E.uF,X.fl[0],X.fl[1],X.fl[2],X.fl[3]);else gl.uniform4f(E.uF,0,0,-99,0);
   gl.blendColor(0,0,0,X.cl?1:.45+.3*gb);X.cl=0;gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
