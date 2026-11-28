@@ -22,7 +22,7 @@ function frameB(ts){
       
       
     }
-    if(mode==='inst')drawInst(dt);if(mode==='lab'){if(LABV==='vis')drawLabVis(dt);else if(LABV!=='yt')drawLab(dt)}if(mode==='seq'){try{miniTick();miniHead();drumCur()}catch(e){_ce(e)}}if(mode!=='seq'){requestAnimationFrame(frame);return}
+    if(mode==='inst')drawInst(dt);if(mode==='lab'){if(LABV==='vis')drawLabVis(dt);else drawLab(dt)}if(mode==='seq'){try{miniTick();miniHead();drumCur()}catch(e){_ce(e)}}if(mode!=='seq'){requestAnimationFrame(frame);return}
     ctx.lineCap=ctx.lineJoin='round';const cw=W/COLS;
     {const k=Math.max(1,Math.round(cw/40)),gs=cw/k;if(Math.abs(gs-GSZ)>.01){GSZ=gs;document.body.style.backgroundSize=gs+'px '+gs+'px';document.body.style.backgroundPosition='-.6px -.6px'}ctx.fillStyle=TH.grid;for(let i=0;i<=COLS*k;i++){ctx.globalAlpha=i%k?.55:1;ctx.fillRect(i*gs-.6,0,1.2,H)}ctx.globalAlpha=1;const oy=((oct*.38*H)%gs+gs)%gs;for(let y=oy-gs;y<=H;y+=gs)ctx.fillRect(0,y-.6,W,1.2)}
     ctx.globalAlpha=.12;ctx.fillStyle='#f2cf3a';ctx.fillRect(colMap(Math.floor(pos))*cw,0,cw,H);ctx.globalAlpha=.14;ctx.fillStyle=TH.fg;for(let i=4;i<COLS;i+=4)ctx.fillRect(i*cw-1,0,2,H);

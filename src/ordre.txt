@@ -14,7 +14,7 @@ js/10-routing-batterie.js
 js/11-lab-gammes.js
 js/12-lab-visuels.js
 js/13-lab-aiguillage.js
-js/14-lab-sampleur-video.js
+js/14-lab-video-dessin.js
 js/15-diagnostic-planificateur.js
 js/16-instruments-visuels-evenements.js
 js/17-scene-3d.js
