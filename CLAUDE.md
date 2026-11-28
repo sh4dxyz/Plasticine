@@ -12,6 +12,8 @@
 - Une erreur attrapée ne doit pas être avalée en silence : écrire `catch(e){_ce(e)}`, pas `catch(e){}`.
   Ces erreurs apparaissent dans Menu › Debug.
   Exception : le code d'AudioWorklet passé en chaîne (`WLSRC`, `RVSRC`, dans `js/20-synthese-soustractive.js`) n'a pas accès à `_ce`.
+- `serveur/worker.js` est la copie de référence du Worker Cloudflare `crayon-api` (API galerie, comptes, bêta). L'utilisateur le colle lui-même dans le tableau de bord Cloudflare.
+  Aucun secret dans ce fichier : `ADMIN_TOKEN`, `SALT` et `ORIGINS` sont réglés dans Cloudflare.
 - `.tools/integrate.py` écrit la table `ROMB` dans `src/js/25-editeur.js`, puis relance `build.py`.
 - L'utilisateur ne code pas : réponses en français, simples et honnêtes. Travailler sur une branche et faire des sauvegardes.
   `main` est le site en ligne.
